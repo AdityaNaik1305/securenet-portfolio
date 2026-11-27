@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Results — SecureNet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="logo"><span class="shield">🛡️</span> Secure<span class="hi">Net</span></div>
+    <div class="topbar-sub">Cryptography &amp; Network Security — Project Portfolio</div>
+    <button class="menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">☰</button>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-heading">Pages</div>
+      <a href="index.html"><span class="nav-icon">🏠</span> Home</a>
+      <a href="problem.html"><span class="nav-icon">🎯</span> Problem Statement</a>
+      <a href="architecture.html"><span class="nav-icon">🏗️</span> Architecture</a>
+      <a href="detection.html"><span class="nav-icon">🔍</span> Detection Rules</a>
+      <a href="crypto.html"><span class="nav-icon">🔐</span> Cryptography</a>
+      <a href="results.html" class="active"><span class="nav-icon">📊</span> Results</a>
+      <a href="limitations.html"><span class="nav-icon">⚠️</span> Limitations</a>
+  </nav>
+  <div class="overlay" onclick="document.body.classList.remove('nav-open')"></div>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <div class="page-header">
+      <div class="section-label">06 — Experimental Results</div>
+      <h1>Evaluation &amp; <span class="accent">Results</span></h1>
+      <p class="lead">Four experiments verify detection accuracy, dataset generalization, replay fidelity, and security controls.</p>
+    </div>
+
+    <!-- EXP 1 -->
+    <h2 style="color:#38bdf8">Experiment 1 — Live Lab Detection</h2>
+    <p style="font-size:.88rem;color:#8b949e;margin-bottom:16px">3 runs per scenario · Block time 20 s · Real attacks with nmap, hping3, scripted logins</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Scenario</th><th>Detected</th><th>False Alerts</th><th>Detection Time</th><th>Alert → Block</th></tr></thead>
+        <tbody>
+          <tr><td>Normal HTTP Traffic</td><td><span class="pill green">No alert ✓</span></td><td>0</td><td>—</td><td>—</td></tr>
+          <tr><td>Port Scan (nmap -sS)</td><td><span class="pill green">3/3</span></td><td>0</td><td>0.213 s</td><td>0.018 s</td></tr>
+          <tr><td>SYN Flood (hping3)</td><td><span class="pill green">3/3</span></td><td>0</td><td>1.341 s</td><td>0.020 s</td></tr>
+          <tr><td>Brute Force (10 guesses)</td><td><span class="pill green">3/3</span></td><td>0</td><td>0.250 s</td><td>0.019 s</td></tr>
+          <tr><td>Unauthorized Ports</td><td><span class="pill green">Denied 3/3</span></td><td>0</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout ok">
+      <h4>Key Finding</h4>
+      <p>All 9 attack runs detected with correct attacker, rule, and target. <strong>Zero false alerts</strong> on normal traffic. After SIGKILL of the detector, the attacker <strong>stayed blocked</strong> — proving firewall independence.</p>
+    </div>
+
+    <!-- EXP 2 -->
+    <h2 style="color:#38bdf8;margin-top:48px">Experiment 2 — CICIDS2017 Dataset (2.1M Flows)</h2>
+    <p style="font-size:.88rem;color:#8b949e;margin-bottom:16px">1,657,690 benign + 443,121 attack flows · Default lab thresholds · No tuning</p>
+
+    <div class="stat-row">
+      <div class="stat-card accent"><div class="stat-value">98.82%</div><div class="stat-label">Detection Rate</div></div>
+      <div class="stat-card rose"><div class="stat-value">20.56%</div><div class="stat-label">False Positive Rate</div></div>
+      <div class="stat-card green"><div class="stat-value">55.33%</div><div class="stat-label">Precision</div></div>
+      <div class="stat-card purple"><div class="stat-value">70.94%</div><div class="stat-label">F1 Score</div></div>
+    </div>
+
+    <h3>Per-Attack Detection Rates</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Attack</th><th>Flows</th><th>Detection</th><th>Rule</th><th style="width:180px">Visual</th></tr></thead>
+        <tbody>
+          <tr><td>PortScan</td><td>159,151</td><td style="color:#34d399;font-weight:700">99.90%</td><td>PS001</td><td><div class="prog-bar"><div class="fill" style="width:99.9%;background:#34d399"></div></div></td></tr>
+          <tr><td>DoS Hulk</td><td>158,469</td><td style="color:#34d399;font-weight:700">99.84%</td><td>RA001</td><td><div class="prog-bar"><div class="fill" style="width:99.8%;background:#34d399"></div></div></td></tr>
+          <tr><td>DDoS</td><td>95,123</td><td style="color:#34d399;font-weight:700">99.64%</td><td>RA001</td><td><div class="prog-bar"><div class="fill" style="width:99.6%;background:#34d399"></div></div></td></tr>
+          <tr><td>FTP-Patator</td><td>3,973</td><td style="color:#34d399;font-weight:700">99.87%</td><td>BF001</td><td><div class="prog-bar"><div class="fill" style="width:99.9%;background:#34d399"></div></div></td></tr>
+          <tr><td>SSH-Patator</td><td>2,980</td><td style="color:#34d399;font-weight:700">99.73%</td><td>BF001</td><td><div class="prog-bar"><div class="fill" style="width:99.7%;background:#34d399"></div></div></td></tr>
+          <tr><td>DoS GoldenEye</td><td>7,567</td><td style="color:#fbbf24">43.12%</td><td>RA001</td><td><div class="prog-bar"><div class="fill" style="width:43.1%;background:#fbbf24"></div></div></td></tr>
+          <tr><td>DoS Slowhttptest</td><td>1,742</td><td style="color:#fbbf24">44.55%</td><td>—</td><td><div class="prog-bar"><div class="fill" style="width:44.6%;background:#fbbf24"></div></div></td></tr>
+          <tr><td>DoS Slowloris</td><td>4,001</td><td style="color:#fb7185">0%</td><td>—</td><td><div class="prog-bar"><div class="fill" style="width:0%"></div></div></td></tr>
+          <tr><td>Heartbleed</td><td>11</td><td style="color:#fb7185">0%</td><td>—</td><td><div class="prog-bar"><div class="fill" style="width:0%"></div></div></td></tr>
+          <tr><td>Web Attacks</td><td>190</td><td style="color:#fb7185">0%</td><td>—</td><td><div class="prog-bar"><div class="fill" style="width:0%"></div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Threshold Sensitivity Analysis</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Conn/s Limit</th><th>Detection Rate</th><th>FPR</th><th>Precision</th><th>F1</th></tr></thead>
+        <tbody>
+          <tr><td>25</td><td>99.78%</td><td>41.59%</td><td>38.21%</td><td>55.26%</td></tr>
+          <tr style="background:rgba(56,189,248,.06)"><td><strong>50 (default)</strong></td><td><strong>98.82%</strong></td><td><strong>20.56%</strong></td><td><strong>55.33%</strong></td><td><strong>70.94%</strong></td></tr>
+          <tr><td>100</td><td>97.85%</td><td>6.75%</td><td>78.89%</td><td>87.35%</td></tr>
+          <tr><td>200</td><td>75.69%</td><td>4.55%</td><td>81.10%</td><td>78.30%</td></tr>
+          <tr><td>500</td><td>74.76%</td><td>4.54%</td><td>80.92%</td><td>77.72%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- EXP 3 -->
+    <h2 style="color:#38bdf8;margin-top:48px">Experiment 3 — PCAP Replay</h2>
+    <p style="font-size:.88rem;color:#8b949e;margin-bottom:16px">9,353 packets · 30.8 s capture · Testing packet engine fidelity at speed</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Speed</th><th>Captured</th><th>Loss</th><th>Events</th><th>Matches Offline?</th><th>CPU</th></tr></thead>
+        <tbody>
+          <tr><td>Original</td><td>9,353</td><td style="color:#34d399;font-weight:700">0%</td><td>4</td><td><span class="pill green">Yes</span></td><td>4.2%</td></tr>
+          <tr><td>2×</td><td>9,353</td><td style="color:#34d399;font-weight:700">0%</td><td>4</td><td><span class="pill green">Yes</span></td><td>5.4%</td></tr>
+          <tr><td>2000 pkt/s</td><td>9,353</td><td style="color:#34d399;font-weight:700">0%</td><td>4</td><td><span class="pill green">Yes</span></td><td>15.4%</td></tr>
+          <tr><td>5×</td><td>4,593</td><td style="color:#fbbf24">~50%</td><td>3</td><td><span class="pill amber">Partial</span></td><td>4.3%</td></tr>
+          <tr><td>Top (~410k pkt/s)</td><td>280</td><td style="color:#fb7185">97%</td><td>1</td><td><span class="pill rose">No</span></td><td>0.3%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- EXP 4 -->
+    <h2 style="color:#38bdf8;margin-top:48px">Experiment 4 — Security Controls (15/15 PASS)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Test</th><th>Expected</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Authorized client → web server</td><td>Allowed</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>2</td><td>Client → unauthorized port 22</td><td>Denied</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>3</td><td>Blocked attacker; others unaffected</td><td>Denied + client OK</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>4</td><td>After detector killed (SIGKILL)</td><td>Still denied</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>5</td><td>Temporary block expires (20 s)</td><td>Allowed again</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>6</td><td>Block gateway/server or invalid IP</td><td>Refused</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>7</td><td>Invalid login (rate-limited after 5)</td><td>Rejected</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>8</td><td>Viewer → admin action (RBAC)</td><td>Forbidden</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>9</td><td>Password storage (Argon2id)</td><td>No plaintext</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>10</td><td>Audit chain — original records</td><td>HMAC valid</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>11</td><td>Audit chain — tampered record</td><td>HMAC invalid</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>12</td><td>AES-256-GCM round trip (800 bytes)</td><td>Decrypts OK</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>13</td><td>Tampered ciphertext (3000 flips)</td><td>Auth failure</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>14</td><td>Trusted TLS certificate</td><td>TLS 1.3 connection</td><td><span class="pill green">PASS</span></td></tr>
+          <tr><td>15</td><td>Untrusted TLS certificate</td><td>Rejected</td><td><span class="pill green">PASS</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="page-nav"><a href="crypto.html">← Cryptography</a><span class="spacer"></span><a href="limitations.html">Limitations →</a></div>
+
+    <footer class="footer">SecureNet — Cryptography &amp; Network Security Portfolio</footer>
+  </main>
+</body>
+</html>

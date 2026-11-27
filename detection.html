@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detection Rules — SecureNet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="logo"><span class="shield">🛡️</span> Secure<span class="hi">Net</span></div>
+    <div class="topbar-sub">Cryptography &amp; Network Security — Project Portfolio</div>
+    <button class="menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">☰</button>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-heading">Pages</div>
+      <a href="index.html"><span class="nav-icon">🏠</span> Home</a>
+      <a href="problem.html"><span class="nav-icon">🎯</span> Problem Statement</a>
+      <a href="architecture.html"><span class="nav-icon">🏗️</span> Architecture</a>
+      <a href="detection.html" class="active"><span class="nav-icon">🔍</span> Detection Rules</a>
+      <a href="crypto.html"><span class="nav-icon">🔐</span> Cryptography</a>
+      <a href="results.html"><span class="nav-icon">📊</span> Results</a>
+      <a href="limitations.html"><span class="nav-icon">⚠️</span> Limitations</a>
+  </nav>
+  <div class="overlay" onclick="document.body.classList.remove('nav-open')"></div>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <div class="page-header">
+      <div class="section-label">04 — Detection Rules &amp; Algorithms</div>
+      <h1>Five Detection <span class="accent">Rules</span></h1>
+      <p class="lead">Every rule follows the same pattern: Observe → Count per source in a sliding window → Compare with threshold → Decide.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Rule</th><th>Attack</th><th>Trigger Condition</th><th>Severity</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill blue">PS001</span></td><td>Port Scan</td><td>≥ 15 distinct TCP ports from one source in 10 s (probes ≤ 5 packets)</td><td><span class="pill amber">HIGH</span></td><td>Temporary Block</td></tr>
+          <tr><td><span class="pill blue">SF001</span></td><td>SYN Flood</td><td>5 s window: ≥ 50 SYN/s + ≥ 50 incomplete + ≥ 70% incomplete (1 s settle)</td><td><span class="pill amber">HIGH</span></td><td>Temporary Block</td></tr>
+          <tr><td><span class="pill blue">BF001</span></td><td>Brute Force</td><td>≥ 5 failed logins from one source in 60 s (from service log)</td><td><span class="pill amber">HIGH</span></td><td>Temporary Block</td></tr>
+          <tr><td><span class="pill blue">BF002</span></td><td>Account Compromise</td><td>Successful login after ≥ 5 prior failures</td><td><span class="pill rose">CRITICAL</span></td><td>Alert Only</td></tr>
+          <tr><td><span class="pill blue">RA001</span></td><td>Rate Anomaly</td><td>≥ 1000 pkt/s or ≥ 50 new conn/s from one source in 5 s</td><td><span class="pill purple">MEDIUM</span></td><td>Alert Only</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Rule Details</h2>
+
+    <h3>PS001 — Port Scan</h3>
+    <div class="card"><p>A normal client talks to a few ports. A scanner touches many different ports quickly. A port stops counting if the connection became a real session (handshake completed + &gt; 5 packets). Catches SYN scan, connect scan, stealth scans. <strong>Detected in 0.213 s</strong> (median).</p></div>
+
+    <h3>SF001 — SYN Flood</h3>
+    <div class="card"><p>TCP handshake = SYN → SYN-ACK → ACK. A flood sends SYN and never completes. Per target service over 5 s, only attempts older than a <strong>1 s settle time</strong> are judged. All three conditions must hold. If one source has ≥ 50% of incomplete attempts, it is blocked; otherwise "MULTIPLE" (spoofed). <strong>Detected in 1.341 s</strong>.</p></div>
+
+    <h3>BF001 / BF002 — Brute Force</h3>
+    <div class="card"><p>SSH traffic is encrypted → packets can't show wrong passwords → detection from <strong>service logs</strong>. BF002 (success after failures) is CRITICAL and <strong>alert-only</strong> because a human must decide — could be a real admin. <strong>Detected in 0.25 s</strong> (log polling interval).</p></div>
+
+    <h3>RA001 — Rate Anomaly</h3>
+    <div class="card"><p>Per source over 5 s: ≥ 1000 pkt/s or ≥ 50 new conn/s → MEDIUM. <strong>Alert-only by default</strong> because raw volume is weaker evidence (a big download is high volume but harmless). Main cause of false positives on the CICIDS2017 dataset.</p></div>
+
+    <h2>Automated Response &amp; Escalation</h2>
+    <div class="code-block">
+<span class="cmt">// Escalation formula</span>
+<span class="fn">duration</span> = <span class="kw">clamp</span>( base[severity] × 2^(previous_blocks_within_3600s), <span class="num">10s</span>, <span class="num">86400s</span> )
+
+<span class="cmt">// Base block times by severity</span>
+<span class="str">LOW</span>       →  <span class="num">30 s</span>
+<span class="str">MEDIUM</span>    →  <span class="num">60 s</span>
+<span class="str">HIGH</span>      → <span class="num">120 s</span>
+<span class="str">CRITICAL</span>  → <span class="num">300 s</span>
+
+<span class="cmt">// Example: HIGH, 3rd offence within 1 hour</span>
+<span class="fn">duration</span> = <span class="num">120</span> × 2^<span class="num">2</span> = <span class="num">480 s</span>  <span class="cmt">// (8 minutes)</span></div>
+
+    <div class="callout" style="margin-top:20px">
+      <h4>Guard Rails</h4>
+      <p>Gateway and server addresses are <strong>never blocked</strong>. Kernel-enforced expiry ensures blocks always expire even if the application crashes. Every block is <strong>read back</strong> from nftables to verify it is active. Up to 2 retries on firewall failure.</p>
+    </div>
+
+    <h2>Incident Grouping</h2>
+    <div class="card"><p>Events from one source within 10 minutes join one <strong>incident</strong> (severity = the highest, types accumulate). Analysts can set event and incident status; the system never overwrites an analyst's decision.</p></div>
+
+    <div class="page-nav"><a href="architecture.html">← Architecture</a><span class="spacer"></span><a href="crypto.html">Cryptography →</a></div>
+
+    <footer class="footer">SecureNet — Cryptography &amp; Network Security Portfolio</footer>
+  </main>
+</body>
+</html>

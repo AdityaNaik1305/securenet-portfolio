@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecture — SecureNet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="logo"><span class="shield">🛡️</span> Secure<span class="hi">Net</span></div>
+    <div class="topbar-sub">Cryptography &amp; Network Security — Project Portfolio</div>
+    <button class="menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">☰</button>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-heading">Pages</div>
+      <a href="index.html"><span class="nav-icon">🏠</span> Home</a>
+      <a href="problem.html"><span class="nav-icon">🎯</span> Problem Statement</a>
+      <a href="architecture.html" class="active"><span class="nav-icon">🏗️</span> Architecture</a>
+      <a href="detection.html"><span class="nav-icon">🔍</span> Detection Rules</a>
+      <a href="crypto.html"><span class="nav-icon">🔐</span> Cryptography</a>
+      <a href="results.html"><span class="nav-icon">📊</span> Results</a>
+      <a href="limitations.html"><span class="nav-icon">⚠️</span> Limitations</a>
+  </nav>
+  <div class="overlay" onclick="document.body.classList.remove('nav-open')"></div>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <div class="page-header">
+      <div class="section-label">03 — System Architecture</div>
+      <h1>Architecture &amp; <span class="accent">Methodology</span></h1>
+      <p class="lead">A rootless virtual lab running in isolated Linux namespaces with no route to the real internet.</p>
+    </div>
+
+    <h2>Network Topology</h2>
+    <div class="topology">
+ ┌──────────────┐                                              ┌──────────────┐
+ │  sn-client   │                                              │  sn-server   │
+ │  10.10.0.10  │──┐                                       ┌──│  10.20.0.10  │
+ └──────────────┘  │    ┌──────────────────────────────┐   │  │  web :80     │
+                   ├────│        sn-gateway             │───┤  │  login :8081 │
+ ┌──────────────┐  │    │  LAN 10.10.0.1 │ DMZ 10.20.0.1  │  └──────────────┘
+ │  sn-attacker │──┘    │  ─────────────────────────── │   │
+ │  10.10.0.20  │       │  nftables  │  capture        │   │
+ └──────────────┘       │  firewall  │  detection      │   │
+                        │  (default  │  response        │   │
+                        │   DROP)    │  audit chain     │   │
+                        └──────────────────────────────┘
+                            │
+  ┌─────────────────────────┼────────────────────────────┐
+  │   Host: PostgreSQL │ FastAPI backend │ React + TLS 1.3  │
+  └─────────────────────────────────────────────────────────┘</div>
+
+    <h2>Pipeline Flow (One Attack)</h2>
+    <div class="timeline">
+      <div class="tl-item"><h4>1. Capture</h4><p>Scapy taps the LAN <strong>before</strong> the firewall — even dropped packets are seen by the detector.</p></div>
+      <div class="tl-item"><h4>2. Parse &amp; Group</h4><p>Each packet becomes a record (IPs, ports, flags). Packets of one conversation form a <strong>flow</strong>.</p></div>
+      <div class="tl-item"><h4>3. Detect</h4><p>Rules evaluate sliding-window counters per source. A match produces a <code>SecurityEvent</code> with severity and action.</p></div>
+      <div class="tl-item"><h4>4. Respond</h4><p>Response engine checks mode, severity, protected addresses, and calculates block duration with exponential escalation.</p></div>
+      <div class="tl-item"><h4>5. Block &amp; Verify</h4><p>nftables timed set entry added, then <strong>read back</strong> to prove it is active. Kernel removes it at expiry.</p></div>
+      <div class="tl-item"><h4>6. Audit &amp; Show</h4><p>Event chained via HMAC, stored in PostgreSQL, pushed to dashboard via 1 Hz WebSocket.</p></div>
+    </div>
+
+    <h2>Module Map</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Module</th><th>Responsibility</th></tr></thead>
+        <tbody>
+          <tr><td><code>capture</code></td><td>Sniff packets (Scapy), parse, group into flows, sliding-window counters</td></tr>
+          <tr><td><code>detection</code></td><td>Rules PS001, SF001, BF001/BF002, RA001 — produce SecurityEvent</td></tr>
+          <tr><td><code>firewall</code></td><td>nftables ruleset generation, block list, verify blocks</td></tr>
+          <tr><td><code>response</code></td><td>Block decision engine with escalation, guard rails</td></tr>
+          <tr><td><code>securenet_crypto</code></td><td>AES-256-GCM, HMAC chain, key store, TLS</td></tr>
+          <tr><td><code>authentication</code></td><td>Argon2id passwords, sessions, login throttling, RBAC</td></tr>
+          <tr><td><code>database</code></td><td>PostgreSQL — events, incidents, blocks, statistics</td></tr>
+          <tr><td><code>backend</code></td><td>REST + WebSocket API, monitor agent</td></tr>
+          <tr><td><code>dataset / replay</code></td><td>CICIDS2017 flow evaluation, safe PCAP replay</td></tr>
+          <tr><td><code>frontend</code></td><td>8-page React dashboard with 3 roles</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Firewall Chain Order</h2>
+    <div class="code-block">
+<span class="cmt">/* nftables table inet securenet — chain forward — policy DROP */</span>
+
+<span class="num">1.</span>  <span class="kw">drop</span>   <span class="str">invalid</span> packets
+<span class="num">2.</span>  <span class="kw">drop</span>   sources in <span class="fn">dynamic blocklist</span>  <span class="cmt">// before "established" → cuts open connections</span>
+<span class="num">3.</span>  <span class="kw">accept</span> <span class="str">established / related</span>       <span class="cmt">// return traffic of allowed connections</span>
+<span class="num">4.</span>  <span class="kw">accept</span> <span class="str">new</span> → allowed services only  <span class="cmt">// web :80, login :8081, ping</span>
+<span class="num">5.</span>  <span class="fn">rate limit</span> (optional)
+<span class="num">6.</span>  <span class="kw">drop</span>   <span class="str">default</span> + counter          <span class="cmt">// counted default drop</span></div>
+
+    <h2>Design Principles</h2>
+    <div class="card-grid c2">
+      <div class="card"><p>⏱️ <strong>Event time, not wall-clock.</strong> Detection uses packet timestamps — recorded PCAPs give the same alerts as live traffic.</p></div>
+      <div class="card"><p>🧱 <strong>Firewall independent of detector.</strong> Rules and timed blocks live in the kernel. Detector crash → attacker stays blocked.</p></div>
+      <div class="card"><p>💾 <strong>Database failure never stops protection.</strong> Write errors are counted and skipped; security records still reach the audit file.</p></div>
+      <div class="card"><p>🔒 <strong>Never block yourself.</strong> Gateway and server addresses are protected; an attempt to block them is refused.</p></div>
+      <div class="card"><p>📦 <strong>Bounded memory.</strong> Counters use sliding windows and cap the number of tracked keys.</p></div>
+      <div class="card"><p>🛑 <strong>Safe defaults.</strong> Firewall policy is "drop"; only listed services allowed; only LIVE mode touches the firewall.</p></div>
+    </div>
+
+    <div class="page-nav"><a href="problem.html">← Problem Statement</a><span class="spacer"></span><a href="detection.html">Detection Rules →</a></div>
+
+    <footer class="footer">SecureNet — Cryptography &amp; Network Security Portfolio</footer>
+  </main>
+</body>
+</html>
